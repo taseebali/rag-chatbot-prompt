@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PromptRAG Chat</title>
+    <style>
+      body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+      .wrap { max-width: 900px; margin: 0 auto; padding: 24px; }
+      h1 { margin-top: 0; }
+      .card { background: #111827; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+      .row { display: flex; gap: 8px; }
+      input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0b1220; color: #e2e8f0; }
+      button { padding: 10px 14px; border-radius: 8px; border: 0; background: #2563eb; color: #fff; cursor: pointer; }
+      .bubble { padding: 10px 12px; border-radius: 8px; margin: 8px 0; white-space: pre-wrap; }
+      .q { background: #1e293b; }
+      .a { background: #0b3b2e; }
+      .muted { color: #94a3b8; font-size: 0.92rem; }
+      ul { margin: 8px 0 0 20px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>PromptRAG Local Chat</h1>
+      <p class="muted">Grounded prompt-engineering assistant powered locally via Ollama.</p>
+      <div class="card">
+        <div id="chat"></div>
+        <div class="row">
+          <input id="query" placeholder="Ask about prompting techniques, papers, evaluations..." />
+          <button id="send">Send</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      const chat = document.getElementById("chat");
+      const queryInput = document.getElementById("query");
+      const sendBtn = document.getElementById("send");
+
+      function addBubble(text, cls) {
+        const el = document.createElement("div");
+        el.className = "bubble " + cls;
+        el.textContent = text;
+        chat.appendChild(el);
+      }
+
+      function addCitations(citations) {
+        if (!citations || citations.length === 0) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "muted";
+        const title = document.createElement("div");
+        title.textContent = "Citations:";
+        wrapper.appendChild(title);
+        const ul = document.createElement("ul");
+        citations.forEach((c) => {
+          const li = document.createElement("li");
+          li.textContent = `${c.title || c.doc_id} (${c.locator || "n/a"})`;
+          ul.appendChild(li);
+        });
+        wrapper.appendChild(ul);
+        chat.appendChild(wrapper);
+      }
+
+      async function send() {
+        const query = queryInput.value.trim();
+        if (!query) return;
+        addBubble(query, "q");
+        queryInput.value = "";
+        sendBtn.disabled = true;
+        try {
+          const res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query, top_k: 5 }),
+          });
+          const data = await res.json();
+          addBubble(data.answer || "No response", "a");
+          addCitations(data.citations || []);
+        } catch (err) {
+          addBubble("Request failed. Is the API running?", "a");
+        } finally {
+          sendBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener("click", send);
+      queryInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") send();
+      });
+    </script>
+  </body>
+</html>

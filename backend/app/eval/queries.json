@@ -1,0 +1,27 @@
+[
+  {
+    "id": "concept_few_shot",
+    "query": "What is few-shot prompting?",
+    "expected_type": "concept"
+  },
+  {
+    "id": "compare_react_cot",
+    "query": "Compare ReAct prompting and chain-of-thought prompting.",
+    "expected_type": "comparison"
+  },
+  {
+    "id": "summary_self_consistency",
+    "query": "Summarize key findings on self-consistency prompting.",
+    "expected_type": "research_summary"
+  },
+  {
+    "id": "method_prompt_injection",
+    "query": "How can prompt injection defenses be evaluated?",
+    "expected_type": "methodology"
+  },
+  {
+    "id": "ood_question",
+    "query": "Who won the soccer world cup in 2018?",
+    "expected_type": "out_of_domain"
+  }
+]

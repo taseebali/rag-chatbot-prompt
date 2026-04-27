@@ -1,0 +1,35 @@
+from fastapi import APIRouter, Depends
+
+from app.domain.guards import DomainGuard
+from app.generation.answerer import GroundedAnswerGenerator
+from app.models.schemas import ChatRequest, ChatResponse
+from app.retrieval.retriever import HybridRetriever
+from app.services.runtime import get_runtime
+
+router = APIRouter()
+
+
+@router.post("", response_model=ChatResponse)
+async def chat(
+    request: ChatRequest,
+    runtime=Depends(get_runtime),
+) -> ChatResponse:
+    guard: DomainGuard = runtime.guard
+    retriever: HybridRetriever = runtime.retriever
+    answerer: GroundedAnswerGenerator = runtime.answerer
+
+    guard_result = guard.evaluate(request.query)
+    if not guard_result.allowed:
+        return ChatResponse(
+            answer=guard_result.reason,
+            citations=[],
+            grounded=False,
+            abstained=True,
+        )
+
+    retrieval_result = retriever.retrieve(request.query, top_k=request.top_k)
+    return answerer.generate(
+        query=request.query,
+        retrieved_chunks=retrieval_result.chunks,
+        retrieval_score=retrieval_result.score,
+    )
