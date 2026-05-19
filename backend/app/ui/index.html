@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Prompt Engineering RAG</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #111827;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #2563eb;
+        --cosine: #1e3a5f;
+        --euclidean: #3b1e4a;
+      }
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+      .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+      h1 { margin-top: 0; }
+      .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; }
+      input, select {
+        flex: 1;
+        min-width: 200px;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #475569;
+        background: #0b1220;
+        color: var(--text);
+      }
+      button {
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 0;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+      }
+      button.secondary { background: #475569; }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .bubble { padding: 10px 12px; border-radius: 8px; margin: 8px 0; white-space: pre-wrap; }
+      .q { background: #1e293b; }
+      .a { background: #0b3b2e; }
+      .muted { color: var(--muted); font-size: 0.92rem; }
+      ul { margin: 8px 0 0 20px; }
+      .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 800px) { .compare-grid { grid-template-columns: 1fr; } }
+      .method-panel { border-radius: 8px; padding: 12px; border: 1px solid var(--border); }
+      .method-panel.cosine { background: var(--cosine); }
+      .method-panel.euclidean { background: var(--euclidean); }
+      .hit { margin: 10px 0; padding: 8px; background: rgba(0,0,0,0.2); border-radius: 6px; font-size: 0.9rem; }
+      .hit strong { display: block; margin-bottom: 4px; }
+      .sources-box {
+        margin-top: 8px;
+        padding: 12px;
+        border-radius: 8px;
+        background: #1e293b;
+        border: 1px solid var(--border);
+        font-size: 0.9rem;
+      }
+      .sources-box h4 { margin: 0 0 8px; font-size: 0.95rem; }
+      .source-item { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #334155; }
+      .source-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+      .source-item .file { font-weight: 600; color: #93c5fd; }
+      .source-item .path { font-size: 0.82rem; color: var(--muted); word-break: break-all; }
+      .source-item .snippet { margin-top: 4px; color: #cbd5e1; font-size: 0.85rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Prompt Engineering RAG</h1>
+      <p class="muted">
+        Ask questions about prompt engineering. Use <strong>Compare methods</strong> to see how
+        cosine similarity and Euclidean distance rank chunks differently.
+      </p>
+
+      <div class="card">
+        <div class="row">
+          <input id="query" placeholder="e.g. What is chain-of-thought prompting?" />
+          <select id="method">
+            <option value="cosine">Answer with: Cosine</option>
+            <option value="euclidean">Answer with: Euclidean</option>
+          </select>
+          <button id="send">Ask</button>
+          <button id="compare" class="secondary">Compare methods</button>
+        </div>
+        <div id="chat"></div>
+      </div>
+
+      <div id="compareSection" class="card" style="display: none;">
+        <h2 style="margin-top: 0;">Retrieval comparison</h2>
+        <p class="muted" id="compareNote"></p>
+        <div class="compare-grid">
+          <div class="method-panel cosine">
+            <h3>Cosine similarity</h3>
+            <p class="muted">Higher score = more similar (angle between vectors)</p>
+            <div id="cosineResults"></div>
+          </div>
+          <div class="method-panel euclidean">
+            <h3>Euclidean distance</h3>
+            <p class="muted">Lower distance = more similar (straight-line gap)</p>
+            <div id="euclideanResults"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const chat = document.getElementById("chat");
+      const queryInput = document.getElementById("query");
+      const methodSelect = document.getElementById("method");
+      const sendBtn = document.getElementById("send");
+      const compareBtn = document.getElementById("compare");
+      const compareSection = document.getElementById("compareSection");
+      const cosineResults = document.getElementById("cosineResults");
+      const euclideanResults = document.getElementById("euclideanResults");
+      const compareNote = document.getElementById("compareNote");
+
+      function addBubble(text, cls) {
+        const el = document.createElement("div");
+        el.className = "bubble " + cls;
+        el.textContent = text;
+        chat.appendChild(el);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      function addCitations(citations) {
+        if (!citations || citations.length === 0) return;
+        const wrapper = document.createElement("div");
+        wrapper.className = "sources-box";
+        const heading = document.createElement("h4");
+        heading.textContent = "Retrieved from these documents";
+        wrapper.appendChild(heading);
+        citations.forEach((c, i) => {
+          const item = document.createElement("div");
+          item.className = "source-item";
+          const file = c.document_name || c.title || c.doc_id;
+          const type = c.source_type ? " · " + c.source_type : "";
+          const chunks =
+            c.chunks_used > 1 ? " · " + c.chunks_used + " passages used" : "";
+          const snippet = (c.snippet || "").replace(/"/g, "'");
+          item.innerHTML =
+            '<div class="file">' +
+            (i + 1) +
+            ". " +
+            file +
+            type +
+            chunks +
+            "</div>" +
+            '<div class="muted">Pages / sections: ' +
+            (c.locator || "n/a") +
+            "</div>" +
+            '<div class="path">' +
+            c.source_uri +
+            "</div>" +
+            '<div class="snippet">"' +
+            snippet +
+            '"</div>';
+          wrapper.appendChild(item);
+        });
+        chat.appendChild(wrapper);
+      }
+
+      function renderHits(container, hits, rawLabel) {
+        container.innerHTML = "";
+        if (!hits || hits.length === 0) {
+          container.innerHTML = "<p class='muted'>No results</p>";
+          return;
+        }
+        hits.forEach((hit, i) => {
+          const el = document.createElement("div");
+          el.className = "hit";
+          el.innerHTML = `
+            <strong>${i + 1}. ${hit.title || hit.doc_id}</strong>
+            <span class="muted">${rawLabel}: ${hit.raw_score.toFixed(4)} · ${hit.locator || ""}</span>
+            <div>${hit.snippet}</div>
+          `;
+          container.appendChild(el);
+        });
+      }
+
+      async function ask() {
+        const query = queryInput.value.trim();
+        if (!query) return;
+        addBubble(query, "q");
+        sendBtn.disabled = true;
+        compareBtn.disabled = true;
+        try {
+          const res = await fetch("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query,
+              top_k: 5,
+              method: methodSelect.value,
+            }),
+          });
+          const data = await res.json();
+          addBubble(data.answer || "No response", "a");
+          addCitations(data.citations || []);
+        } catch {
+          addBubble("Request failed. Is the API running with Ollama and Qdrant?", "a");
+        } finally {
+          sendBtn.disabled = false;
+          compareBtn.disabled = false;
+        }
+      }
+
+      async function compare() {
+        const query = queryInput.value.trim();
+        if (!query) return;
+        compareSection.style.display = "block";
+        cosineResults.innerHTML = "<p class='muted'>Loading…</p>";
+        euclideanResults.innerHTML = "<p class='muted'>Loading…</p>";
+        sendBtn.disabled = true;
+        compareBtn.disabled = true;
+        try {
+          const res = await fetch("/chat/compare", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query, top_k: 5 }),
+          });
+          const data = await res.json();
+          compareNote.textContent =
+            (data.note || "") +
+            (data.overlap_doc_ids?.length
+              ? ` · ${data.overlap_doc_ids.length} chunk(s) appear in both top-5 lists.`
+              : " · Top-5 lists differ completely.");
+          renderHits(cosineResults, data.cosine, "cosine");
+          renderHits(euclideanResults, data.euclidean, "distance");
+        } catch {
+          compareNote.textContent = "Comparison failed. Check Ollama, Qdrant, and that PDFs are indexed.";
+        } finally {
+          sendBtn.disabled = false;
+          compareBtn.disabled = false;
+        }
+      }
+
+      sendBtn.addEventListener("click", ask);
+      compareBtn.addEventListener("click", compare);
+      queryInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") ask();
+      });
+    </script>
+  </body>
+</html>
