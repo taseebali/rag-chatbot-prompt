@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class SourceType(str, Enum):
@@ -10,6 +10,7 @@ class SourceType(str, Enum):
     video = "video"
     audio = "audio"
     text = "text"
+    image = "image"
 
 
 class KnowledgeDocument(BaseModel):
@@ -37,11 +38,39 @@ class IngestSource(BaseModel):
     title: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
 
+    @field_validator("path")
+    @classmethod
+    def validate_path(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("path cannot be empty")
+        return v
+
 
 class IngestRequest(BaseModel):
     sources: list[IngestSource]
     chunk_size: int | None = None
     chunk_overlap: int | None = None
+
+    @field_validator("sources")
+    @classmethod
+    def validate_sources(cls, v: list) -> list:
+        if not v:
+            raise ValueError("sources list cannot be empty")
+        return v
+
+    @field_validator("chunk_size")
+    @classmethod
+    def validate_chunk_size(cls, v: int | None) -> int | None:
+        if v is not None and (v < 100 or v > 10000):
+            raise ValueError("chunk_size must be between 100 and 10000")
+        return v
+
+    @field_validator("chunk_overlap")
+    @classmethod
+    def validate_chunk_overlap(cls, v: int | None) -> int | None:
+        if v is not None and (v < 0 or v > 1000):
+            raise ValueError("chunk_overlap must be between 0 and 1000")
+        return v
 
 
 class IngestResponse(BaseModel):
@@ -59,6 +88,22 @@ class IngestResponse(BaseModel):
 class ChatRequest(BaseModel):
     query: str
     top_k: int = 5
+
+    @field_validator("query")
+    @classmethod
+    def validate_query(cls, v: str) -> str:
+        if not v or not v.strip():
+            raise ValueError("query cannot be empty")
+        if len(v) > 5000:
+            raise ValueError("query cannot exceed 5000 characters")
+        return v.strip()
+
+    @field_validator("top_k")
+    @classmethod
+    def validate_top_k(cls, v: int) -> int:
+        if v < 1 or v > 20:
+            raise ValueError("top_k must be between 1 and 20")
+        return v
 
 
 class ChatResponse(BaseModel):

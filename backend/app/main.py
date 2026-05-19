@@ -3,7 +3,10 @@ from fastapi.responses import FileResponse
 
 from app.api.chat import router as chat_router
 from app.api.ingest import router as ingest_router
+from app.core.logging import configure_logging
 
+# Configure logging on startup
+configure_logging()
 
 app = FastAPI(
     title="Prompt Engineering RAG",
@@ -17,7 +20,7 @@ app.include_router(ingest_router, prefix="/ingest", tags=["ingest"])
 
 @app.get("/")
 async def chat_ui() -> FileResponse:
-    return FileResponse("backend/app/ui/index.html")
+    return FileResponse("app/ui/index.html")
 
 
 @app.get("/health")

@@ -34,6 +34,7 @@ Optional env vars:
 - `RAG_EMBEDDING_MODEL` (default `nomic-embed-text`)
 - `RAG_QDRANT_URL` (default `http://localhost:6333`)
 - `RAG_QDRANT_COLLECTION` (default `prompt_rag_knowledge`)
+- `RAG_QDRANT_DISTANCE` (default `euclid`)
 
 ## API
 
@@ -48,3 +49,4 @@ Optional env vars:
 - Responses are grounded in retrieved chunks and include citations.
 - Final answer synthesis is generated via local Ollama.
 - Retrieval vectors are persisted in Qdrant across app restarts.
+- Image ingestion supports sidecar `.txt` files or OCR when `pillow` + `pytesseract` are available.

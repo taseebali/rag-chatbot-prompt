@@ -1,6 +1,9 @@
 from pathlib import Path
 
+from app.core.logging import get_logger
 from app.models.schemas import KnowledgeDocument, SourceType
+
+logger = get_logger(__name__)
 
 
 def load_pdf(path: str, title: str | None = None) -> list[KnowledgeDocument]:
@@ -27,8 +30,10 @@ def load_pdf(path: str, title: str | None = None) -> list[KnowledgeDocument]:
                     metadata={"page": idx},
                 )
             )
+        logger.info(f"Loaded PDF {file_path.name} with {len(pages)} pages")
         return pages
-    except Exception:
+    except Exception as exc:
+        logger.warning(f"PDF parsing failed for {file_path.name}, falling back to text mode: {exc}")
         text = file_path.read_text(encoding="utf-8", errors="ignore")
 
     return [

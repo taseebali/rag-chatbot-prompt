@@ -1,6 +1,9 @@
 import httpx
 
+from app.core.logging import get_logger
 from app.models.schemas import ChatResponse, Citation, KnowledgeDocument
+
+logger = get_logger(__name__)
 
 
 class GroundedAnswerGenerator:
@@ -70,8 +73,8 @@ class GroundedAnswerGenerator:
                 text = (payload.get("response") or "").strip()
                 if text:
                     return text
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning(f"Ollama generation failed, falling back to composed answer: {exc}")
         return _compose_grounded_answer(query, chunks)
 
 

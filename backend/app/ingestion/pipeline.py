@@ -1,14 +1,18 @@
 from pathlib import Path
 from typing import Callable
 
+from app.core.logging import get_logger
 from app.core.config import Settings
 from app.ingestion.chunker import chunk_document
 from app.ingestion.loaders.media_transcript_loader import load_media_transcript
 from app.ingestion.loaders.pdf_loader import load_pdf
 from app.ingestion.loaders.slides_loader import load_slides
+from app.ingestion.loaders.image_loader import load_image
 from app.models.schemas import IngestRequest, IngestResponse, KnowledgeDocument, SourceType
 from app.retrieval.embeddings import OllamaEmbeddingClient
 from app.retrieval.indexer import QdrantIndex
+
+logger = get_logger(__name__)
 
 
 class IngestionPipeline:
@@ -44,6 +48,8 @@ class IngestionPipeline:
             docs = self._load_source(source.path, source.source_type, source.title)
             discovered_documents += 1
             parsed_documents += len(docs)
+            if not docs:
+                warnings.append(f"No text extracted from {source.path}")
             for doc in docs:
                 doc.metadata.update(source.metadata)
                 chunks = list(
@@ -85,6 +91,8 @@ class IngestionPipeline:
             return load_slides(path, title=title)
         if source_type in {SourceType.video, SourceType.audio}:
             return load_media_transcript(path, source_type=source_type, title=title)
+        if source_type == SourceType.image:
+            return load_image(path, title=title)
 
         text = Path(path).read_text(encoding="utf-8", errors="ignore")
         return [
@@ -127,7 +135,9 @@ class IngestionPipeline:
                         embedded_chunks += 1
                 except Exception as exc:
                     failed_chunks += 1
-                    warnings.append(f"Embedding failed for {doc.doc_id}: {exc}")
+                    error_msg = f"Embedding failed for {doc.doc_id}: {exc}"
+                    warnings.append(error_msg)
+                    logger.error(error_msg)
             upserted_now = self.index.upsert_chunks(pairs)
             indexed_chunks += upserted_now
             if progress_hook:

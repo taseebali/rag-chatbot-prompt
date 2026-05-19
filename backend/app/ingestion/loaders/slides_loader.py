@@ -1,6 +1,9 @@
 from pathlib import Path
 
+from app.core.logging import get_logger
 from app.models.schemas import KnowledgeDocument, SourceType
+
+logger = get_logger(__name__)
 
 
 def load_slides(path: str, title: str | None = None) -> list[KnowledgeDocument]:
@@ -56,11 +59,11 @@ def _load_pptx(file_path: Path, title: str | None = None) -> list[KnowledgeDocum
                     metadata={"slide": idx},
                 )
             )
-    except Exception:
-        docs = []
-
-    if docs:
-        return docs
+        if docs:
+            logger.info(f"Loaded PowerPoint {file_path.name} with {len(docs)} slides")
+            return docs
+    except Exception as exc:
+        logger.warning(f"PowerPoint parsing failed for {file_path.name}, falling back to text mode: {exc}")
 
     text = file_path.read_text(encoding="utf-8", errors="ignore")
     return [

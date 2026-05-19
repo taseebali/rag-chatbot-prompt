@@ -4,68 +4,346 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PromptRAG Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
     <style>
-      body { font-family: Arial, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
-      .wrap { max-width: 900px; margin: 0 auto; padding: 24px; }
-      h1 { margin-top: 0; }
-      .card { background: #111827; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
-      .row { display: flex; gap: 8px; }
-      input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0b1220; color: #e2e8f0; }
-      button { padding: 10px 14px; border-radius: 8px; border: 0; background: #2563eb; color: #fff; cursor: pointer; }
-      .bubble { padding: 10px 12px; border-radius: 8px; margin: 8px 0; white-space: pre-wrap; }
-      .q { background: #1e293b; }
-      .a { background: #0b3b2e; }
-      .muted { color: #94a3b8; font-size: 0.92rem; }
-      ul { margin: 8px 0 0 20px; }
+      :root {
+        --ink: #0f172a;
+        --paper: #f8fafc;
+        --muted: #5b6b7c;
+        --accent: #0f766e;
+        --accent-strong: #115e59;
+        --line: #d7dee7;
+        --card: #ffffffcc;
+        --shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Space Grotesk", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, #f1f5f9 0%, transparent 55%),
+          radial-gradient(circle at 20% 20%, #e2e8f0 0%, transparent 45%),
+          linear-gradient(135deg, #fef9f1 0%, #eef2f7 45%, #f8fafc 100%);
+        min-height: 100vh;
+      }
+
+      .page {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 32px 20px 60px;
+      }
+
+      .hero {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        margin-bottom: 28px;
+      }
+
+      .title {
+        font-size: clamp(2rem, 2.6vw, 2.8rem);
+        margin: 0;
+      }
+
+      .subtitle {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1rem;
+        max-width: 720px;
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .chip {
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        color: var(--muted);
+      }
+
+      .chat-card {
+        background: var(--card);
+        backdrop-filter: blur(10px);
+        border-radius: 24px;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        padding: 22px;
+      }
+
+      .chat-log {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        max-height: 520px;
+        overflow-y: auto;
+        padding-right: 6px;
+      }
+
+      .msg {
+        display: grid;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: 16px;
+      }
+
+      .msg.user {
+        background: #eef2ff;
+        border: 1px solid #c7d2fe;
+      }
+
+      .msg.assistant {
+        background: #ecfdf3;
+        border: 1px solid #bbf7d0;
+      }
+
+      .msg-text {
+        font-family: "Source Serif 4", serif;
+        font-size: 1.03rem;
+        line-height: 1.55;
+        white-space: pre-wrap;
+      }
+
+      .msg-meta {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .badge {
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .badge.grounded {
+        border-color: #14b8a6;
+        color: var(--accent);
+        background: #f0fdfa;
+      }
+
+      .badge.abstained {
+        border-color: #f59e0b;
+        color: #b45309;
+        background: #fffbeb;
+      }
+
+      .citations {
+        display: grid;
+        gap: 10px;
+      }
+
+      .citation-card {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 10px 12px;
+        background: #ffffff;
+        display: grid;
+        gap: 6px;
+      }
+
+      .citation-title {
+        font-weight: 600;
+      }
+
+      .citation-meta {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+
+      .citation-snippet {
+        font-size: 0.9rem;
+        color: var(--ink);
+      }
+
+      .composer {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+        margin-top: 18px;
+      }
+
+      .composer input {
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        font-size: 1rem;
+        font-family: inherit;
+      }
+
+      .composer button {
+        padding: 12px 18px;
+        border-radius: 12px;
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+
+      .composer button:hover {
+        background: var(--accent-strong);
+        transform: translateY(-1px);
+      }
+
+      .empty-state {
+        color: var(--muted);
+        padding: 18px;
+        border: 1px dashed;
+        border-radius: 10px;
+        background: #ffffff;
+      }
+
+      @media (max-width: 720px) {
+        .chat-log {
+          max-height: none;
+        }
+
+        .composer {
+          grid-template-columns: 1fr;
+        }
+      }
     </style>
   </head>
   <body>
-    <div class="wrap">
-      <h1>PromptRAG Local Chat</h1>
-      <p class="muted">Grounded prompt-engineering assistant powered locally via Ollama.</p>
-      <div class="card">
-        <div id="chat"></div>
-        <div class="row">
-          <input id="query" placeholder="Ask about prompting techniques, papers, evaluations..." />
-          <button id="send">Send</button>
+    <main class="page">
+      <section class="hero">
+        <h1 class="title">Secure Prompt Engineering chatbot</h1>
+        <p class="subtitle">
+          A grounded, local-first chatbot focused on prompt engineering. Answers are
+          constrained to your indexed sources and include clean citations.
+        </p>
+        <div class="chips">
+          <span class="chip">Domain: Prompt Engineering</span>
+          <span class="chip">Retrieval: Semantic Search + Euclidean Distance</span>
+          <span class="chip">Local: Ollama + Qdrant</span>
         </div>
-      </div>
-    </div>
+      </section>
+
+      <section class="chat-card">
+        <div id="chat" class="chat-log">
+          <div class="empty-state">Ask a question to start the conversation.</div>
+        </div>
+        <form class="composer" id="composer">
+          <input
+            id="query"
+            placeholder="Ask about prompting techniques, evaluation, RAG, or guardrails..."
+            autocomplete="off"
+          />
+          <button id="send" type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
     <script>
       const chat = document.getElementById("chat");
       const queryInput = document.getElementById("query");
+      const composer = document.getElementById("composer");
       const sendBtn = document.getElementById("send");
 
-      function addBubble(text, cls) {
-        const el = document.createElement("div");
-        el.className = "bubble " + cls;
-        el.textContent = text;
-        chat.appendChild(el);
+      function clearEmptyState() {
+        const empty = chat.querySelector(".empty-state");
+        if (empty) {
+          empty.remove();
+        }
       }
 
-      function addCitations(citations) {
-        if (!citations || citations.length === 0) return;
-        const wrapper = document.createElement("div");
-        wrapper.className = "muted";
-        const title = document.createElement("div");
-        title.textContent = "Citations:";
-        wrapper.appendChild(title);
-        const ul = document.createElement("ul");
-        citations.forEach((c) => {
-          const li = document.createElement("li");
-          li.textContent = `${c.title || c.doc_id} (${c.locator || "n/a"})`;
-          ul.appendChild(li);
-        });
-        wrapper.appendChild(ul);
-        chat.appendChild(wrapper);
+      function addMessage({ role, text, grounded, abstained, citations }) {
+        clearEmptyState();
+        const msg = document.createElement("div");
+        msg.className = `msg ${role}`;
+
+        const body = document.createElement("div");
+        body.className = "msg-text";
+        body.textContent = text;
+        msg.appendChild(body);
+
+        if (role === "assistant") {
+          const meta = document.createElement("div");
+          meta.className = "msg-meta";
+          const badge = document.createElement("span");
+          badge.className = `badge ${abstained ? "abstained" : "grounded"}`;
+          badge.textContent = abstained ? "Abstained" : "Grounded";
+          meta.appendChild(badge);
+          msg.appendChild(meta);
+
+          if (citations && citations.length) {
+            const citationWrap = document.createElement("div");
+            citationWrap.className = "citations";
+            citations.forEach((c) => {
+              const card = document.createElement("div");
+              card.className = "citation-card";
+              const title = document.createElement("div");
+              title.className = "citation-title";
+              title.textContent = c.title || c.doc_id || "Untitled source";
+              const metaLine = document.createElement("div");
+              metaLine.className = "citation-meta";
+              metaLine.textContent = `${c.locator || "n/a"} • ${c.source_uri || ""}`.trim();
+              const snippet = document.createElement("div");
+              snippet.className = "citation-snippet";
+              snippet.textContent = c.snippet || "";
+              card.appendChild(title);
+              card.appendChild(metaLine);
+              card.appendChild(snippet);
+              citationWrap.appendChild(card);
+            });
+            msg.appendChild(citationWrap);
+          }
+        }
+
+        chat.appendChild(msg);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      function addPending() {
+        clearEmptyState();
+        const pending = document.createElement("div");
+        pending.className = "msg assistant";
+        pending.dataset.pending = "true";
+        const body = document.createElement("div");
+        body.className = "msg-text";
+        body.textContent = "Thinking...";
+        pending.appendChild(body);
+        chat.appendChild(pending);
+        chat.scrollTop = chat.scrollHeight;
+        return pending;
+      }
+
+      function removePending(node) {
+        if (node && node.dataset.pending) {
+          node.remove();
+        }
       }
 
       async function send() {
         const query = queryInput.value.trim();
         if (!query) return;
-        addBubble(query, "q");
+        addMessage({ role: "user", text: query });
         queryInput.value = "";
         sendBtn.disabled = true;
+        const pending = addPending();
+
         try {
           const res = await fetch("/chat", {
             method: "POST",
@@ -73,18 +351,31 @@
             body: JSON.stringify({ query, top_k: 5 }),
           });
           const data = await res.json();
-          addBubble(data.answer || "No response", "a");
-          addCitations(data.citations || []);
+          removePending(pending);
+          addMessage({
+            role: "assistant",
+            text: data.answer || "No response",
+            grounded: data.grounded,
+            abstained: data.abstained,
+            citations: data.citations || [],
+          });
         } catch (err) {
-          addBubble("Request failed. Is the API running?", "a");
+          removePending(pending);
+          addMessage({
+            role: "assistant",
+            text: "Request failed. Is the API running?",
+            grounded: false,
+            abstained: true,
+            citations: [],
+          });
         } finally {
           sendBtn.disabled = false;
         }
       }
 
-      sendBtn.addEventListener("click", send);
-      queryInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") send();
+      composer.addEventListener("submit", (event) => {
+        event.preventDefault();
+        send();
       });
     </script>
   </body>

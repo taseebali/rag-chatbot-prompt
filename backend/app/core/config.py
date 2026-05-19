@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str | None = None
     qdrant_collection: str = "prompt_rag_knowledge"
+    qdrant_distance: str = "euclid"
     index_batch_size: int = 64
     reindex_on_start: bool = False
 

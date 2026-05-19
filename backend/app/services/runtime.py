@@ -21,6 +21,7 @@ class RuntimeContainer:
         index = QdrantIndex(
             client=qdrant_client,
             collection_name=settings.qdrant_collection,
+            distance=settings.qdrant_distance,
         )
         embedding_client = OllamaEmbeddingClient(
             base_url=settings.ollama_base_url,

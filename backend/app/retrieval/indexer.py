@@ -18,14 +18,15 @@ class QdrantIndex:
         self,
         client: QdrantClient,
         collection_name: str,
+        distance: str | Distance = Distance.COSINE,
     ) -> None:
         self.client = client
         self.collection_name = collection_name
+        self.distance = self._parse_distance(distance)
 
     def ensure_collection(
         self,
         vector_size: int,
-        distance: Distance = Distance.COSINE,
     ) -> None:
         collections = self.client.get_collections()
         exists = any(c.name == self.collection_name for c in collections.collections)
@@ -33,7 +34,7 @@ class QdrantIndex:
             return
         self.client.create_collection(
             collection_name=self.collection_name,
-            vectors_config=VectorParams(size=vector_size, distance=distance),
+            vectors_config=VectorParams(size=vector_size, distance=self.distance),
         )
 
     def upsert_chunks(
@@ -66,6 +67,19 @@ class QdrantIndex:
     @staticmethod
     def _stable_point_id(doc: KnowledgeDocument) -> str:
         return str(uuid5(NAMESPACE_URL, f"{doc.source_uri}::{doc.doc_id}"))
+
+    @staticmethod
+    def _parse_distance(distance: str | Distance) -> Distance:
+        if isinstance(distance, Distance):
+            return distance
+        normalized = distance.strip().lower()
+        mapping = {
+            "cosine": Distance.COSINE,
+            "dot": Distance.DOT,
+            "euclid": Distance.EUCLID,
+            "euclidean": Distance.EUCLID,
+        }
+        return mapping.get(normalized, Distance.COSINE)
 
     @staticmethod
     def _to_payload(doc: KnowledgeDocument) -> dict:
