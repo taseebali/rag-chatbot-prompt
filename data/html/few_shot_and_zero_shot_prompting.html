@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Few-Shot and Zero-Shot Prompting Guide</title>
+</head>
+<body>
+  <article>
+    <h1>Few-Shot and Zero-Shot Prompting</h1>
+    <p>
+      In-context learning allows a language model to generalise to new tasks using only examples
+      provided within the prompt itself — no gradient updates or fine-tuning required. The two
+      primary forms are <strong>zero-shot</strong> and <strong>few-shot</strong> prompting.
+    </p>
+
+    <h2>Zero-Shot Prompting</h2>
+    <p>
+      Zero-shot prompting asks the model to perform a task with no examples. The prompt contains
+      only an instruction and the input. Large, well-instruction-tuned models often handle
+      zero-shot requests well because they have been trained on diverse tasks.
+    </p>
+    <pre>
+Classify the sentiment of the following review as Positive, Negative, or Neutral.
+
+Review: "The product exceeded my expectations — the build quality is superb."
+Sentiment:
+    </pre>
+    <p>
+      Zero-shot prompts are concise and require less prompt engineering effort, but they may
+      produce inconsistent output formats or struggle on tasks requiring specialist knowledge.
+    </p>
+
+    <h2>Few-Shot Prompting</h2>
+    <p>
+      Few-shot prompting provides 1–32 (typically 3–8) worked examples before the target input.
+      Each example demonstrates the desired input-output format. The model infers the task
+      structure and applies it to new inputs — a form of in-context meta-learning.
+    </p>
+    <pre>
+Classify sentiment as Positive, Negative, or Neutral.
+
+Review: "I love this keyboard — every keystroke is satisfying."
+Sentiment: Positive
+
+Review: "Battery life is terrible, it dies after two hours."
+Sentiment: Negative
+
+Review: "It arrived on time and was packaged securely."
+Sentiment: Neutral
+
+Review: "The display colours are vivid and the refresh rate is smooth."
+Sentiment:
+    </pre>
+
+    <h2>Choosing the Number of Shots</h2>
+    <ul>
+      <li><strong>0-shot</strong>: Best for simple, well-defined tasks with strong instruction-tuned models.</li>
+      <li><strong>1-shot</strong>: Demonstrates output format with minimal prompt tokens.</li>
+      <li><strong>3–5 shots</strong>: Good balance of coverage and token cost for most tasks.</li>
+      <li><strong>8–32 shots</strong>: Beneficial for complex or domain-specific tasks, but increases latency and cost.</li>
+    </ul>
+
+    <h2>Example Selection Strategies</h2>
+    <p>
+      The quality and diversity of few-shot examples significantly affects performance:
+    </p>
+    <ul>
+      <li><strong>Random selection</strong>: Simple but may not cover edge cases.</li>
+      <li><strong>Similarity-based selection</strong>: Retrieve examples semantically similar to the test input using embeddings.</li>
+      <li><strong>Diversity-first selection</strong>: Maximise coverage of different patterns to avoid the model latching onto spurious correlations.</li>
+      <li><strong>Coverage sampling</strong>: Sample examples proportional to label distribution to avoid class imbalance in the prompt.</li>
+    </ul>
+
+    <h2>Prompt Format Sensitivity</h2>
+    <p>
+      Large language models are sensitive to the format of few-shot examples. Changing the label
+      names (e.g., "Positive" vs. "+" vs. "1"), the ordering of examples, or the separator tokens
+      can meaningfully shift model performance. It is good practice to experiment with multiple
+      formats and evaluate on a held-out validation set.
+    </p>
+
+    <h2>Limitations</h2>
+    <p>
+      Few-shot prompting has a context-window limit — you can only fit so many examples. For very
+      complex tasks or when strong generalisation is needed, <em>fine-tuning</em> on task-specific
+      data typically outperforms in-context learning. Few-shot prompting also inherits any biases
+      present in the chosen examples.
+    </p>
+
+    <h2>One-Shot Learning vs. One-Shot Prompting</h2>
+    <p>
+      Note that "one-shot learning" in the meta-learning literature (learning a new concept from a
+      single labelled example via gradient updates) is different from "one-shot prompting" (providing
+      one in-context example to a frozen language model). Both exploit limited data, but the
+      mechanisms are distinct.
+    </p>
+  </article>
+</body>
+</html>

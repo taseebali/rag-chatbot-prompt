@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chain-of-Thought Prompting — Techniques and Examples</title>
+</head>
+<body>
+  <article>
+    <h1>Chain-of-Thought Prompting</h1>
+    <p>
+      Chain-of-thought (CoT) prompting is a technique that encourages a large language model to
+      produce intermediate reasoning steps before giving its final answer. Instead of jumping
+      straight to a conclusion, the model is guided to "think aloud", which substantially improves
+      performance on complex arithmetic, commonsense, and symbolic reasoning tasks.
+    </p>
+
+    <h2>Why Chain-of-Thought Works</h2>
+    <p>
+      Language models trained on human-generated text have been exposed to vast amounts of
+      step-by-step explanations, proofs, and worked examples. CoT prompting activates this latent
+      reasoning ability by giving the model a template that mirrors the structure of human
+      problem-solving. The intermediate steps act as a scratchpad, reducing the cognitive load on
+      each individual generation step and making it easier to reach a correct conclusion.
+    </p>
+
+    <h2>Few-Shot Chain-of-Thought</h2>
+    <p>
+      The original CoT technique (Wei et al., 2022) uses a small number of exemplars where each
+      example consists of a question, a reasoning chain, and an answer. The model learns by
+      analogy: seeing how a similar problem was solved step-by-step primes it to apply the same
+      pattern to new problems.
+    </p>
+    <pre>
+Q: Roger has 5 tennis balls. He buys 2 more cans of tennis balls. Each can has 3 tennis balls.
+   How many tennis balls does he have now?
+A: Roger started with 5 balls. 2 cans × 3 balls = 6 new balls. 5 + 6 = 11.
+   The answer is 11.
+
+Q: The cafeteria had 23 apples. If they used 20 to make lunch and bought 6 more, how many do they have?
+A: They started with 23. Used 20, so 23 - 20 = 3 remaining. Then bought 6, so 3 + 6 = 9.
+   The answer is 9.
+    </pre>
+
+    <h2>Zero-Shot Chain-of-Thought</h2>
+    <p>
+      Kojima et al. (2022) discovered that simply appending the phrase <em>"Let's think step by
+      step."</em> to a question — without any worked examples — can substantially improve accuracy
+      on multi-step reasoning tasks. This zero-shot CoT approach is remarkably effective across
+      arithmetic word problems, logical reasoning, and symbolic tasks.
+    </p>
+    <pre>
+Prompt:
+  Q: A juggler can juggle 16 balls. Half of the balls are golf balls.
+     Half of the golf balls are blue. How many blue golf balls are there?
+     Let's think step by step.
+
+Model response:
+  Half of 16 = 8 golf balls.
+  Half of 8 = 4 blue golf balls.
+  The answer is 4.
+    </pre>
+
+    <h2>Self-Consistency</h2>
+    <p>
+      Self-consistency (Wang et al., 2022) extends CoT by sampling multiple reasoning paths from
+      the model and then selecting the most consistent answer via majority voting. Because different
+      reasoning paths can reach the same correct answer, aggregating them reduces variance and
+      improves reliability compared to greedy decoding.
+    </p>
+
+    <h2>Tree of Thoughts</h2>
+    <p>
+      Tree of Thoughts (Yao et al., 2023) generalises CoT into a tree-search framework. At each
+      step the model generates multiple partial solutions (thoughts), evaluates their promise, and
+      expands the most promising ones further — essentially performing deliberate search over a
+      space of reasoning chains. This allows backtracking and look-ahead, solving problems that
+      linear CoT cannot handle.
+    </p>
+
+    <h2>Best Practices</h2>
+    <ul>
+      <li>Use CoT for tasks requiring multiple sequential steps (math, logic, planning).</li>
+      <li>Provide 3–8 diverse exemplars to cover different reasoning patterns.</li>
+      <li>For zero-shot CoT, "Let's think step by step." is a strong trigger phrase.</li>
+      <li>Combine with self-consistency for higher reliability on critical tasks.</li>
+      <li>Avoid CoT for simple classification or retrieval tasks — it adds latency without benefit.</li>
+      <li>CoT is most effective in large models (≥ 100B parameters or strong instruction-tuned models).</li>
+    </ul>
+
+    <h2>Limitations</h2>
+    <p>
+      Chain-of-thought reasoning can still produce plausible-looking but incorrect intermediate
+      steps, a phenomenon sometimes called "hallucinated reasoning". The model may confidently
+      follow a wrong path all the way to a wrong answer. Verification steps, tool use (e.g.,
+      calculators), or self-consistency can mitigate this.
+    </p>
+  </article>
+</body>
+</html>

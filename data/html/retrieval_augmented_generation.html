@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Retrieval-Augmented Generation (RAG) — Architecture and Best Practices</title>
+</head>
+<body>
+  <article>
+    <h1>Retrieval-Augmented Generation (RAG)</h1>
+    <p>
+      Retrieval-Augmented Generation (RAG) is a framework that enhances large language models by
+      grounding their responses in retrieved, up-to-date, or domain-specific documents rather than
+      relying solely on the knowledge baked into model weights during training.
+    </p>
+
+    <h2>Core Architecture</h2>
+    <p>
+      A standard RAG pipeline consists of two phases:
+    </p>
+    <ul>
+      <li>
+        <strong>Indexing</strong>: Documents are chunked into passages, each passage is converted
+        into a dense vector (embedding), and the vectors are stored in a vector database such as
+        Qdrant, Pinecone, Weaviate, or FAISS.
+      </li>
+      <li>
+        <strong>Retrieval + Generation</strong>: At query time, the user's question is embedded
+        with the same encoder, the nearest passages are retrieved using approximate nearest-neighbour
+        (ANN) search, and these passages are injected into the LLM context window before generation.
+      </li>
+    </ul>
+
+    <h2>Chunking Strategies</h2>
+    <p>Chunking determines how documents are split before embedding. Common strategies:</p>
+    <ul>
+      <li><strong>Fixed-size chunking</strong>: Split every N characters or tokens, with an overlap
+          of M to preserve context at chunk boundaries.</li>
+      <li><strong>Sentence/paragraph chunking</strong>: Respect natural language boundaries so each
+          chunk is semantically coherent.</li>
+      <li><strong>Semantic chunking</strong>: Use embedding similarity to group sentences that are
+          topically related before splitting.</li>
+      <li><strong>Hierarchical chunking</strong>: Maintain parent-child relationships (e.g., section
+          → paragraph → sentence) for multi-granularity retrieval.</li>
+    </ul>
+    <p>
+      A chunk size of 256–1024 tokens is common. Smaller chunks improve precision but may lack
+      context; larger chunks capture more context but reduce retrieval precision.
+    </p>
+
+    <h2>Embedding Models</h2>
+    <p>
+      Dense retrieval depends on a high-quality embedding model that maps text to a vector space
+      where semantically similar passages are close together:
+    </p>
+    <ul>
+      <li><strong>OpenAI text-embedding-3-small/large</strong>: Strong general-purpose embeddings.</li>
+      <li><strong>nomic-embed-text</strong>: Open-source, competitive performance, runs locally via Ollama.</li>
+      <li><strong>sentence-transformers/all-MiniLM-L6-v2</strong>: Lightweight, fast, good for CPU inference.</li>
+      <li><strong>BGE (BAAI General Embedding)</strong>: State-of-the-art open-source models for retrieval.</li>
+    </ul>
+    <p>
+      The query encoder and document encoder should use the <em>same</em> model to ensure vectors
+      live in the same space.
+    </p>
+
+    <h2>Similarity Metrics</h2>
+    <p>
+      Two primary metrics are used to rank retrieved chunks:
+    </p>
+    <ul>
+      <li>
+        <strong>Cosine similarity</strong>: Measures the angle between two vectors. Invariant to
+        vector magnitude — particularly useful for text embeddings where direction encodes meaning.
+        Score range: [-1, 1]; higher is more similar.
+      </li>
+      <li>
+        <strong>Euclidean (L2) distance</strong>: Measures straight-line distance in embedding
+        space. Sensitive to vector magnitude. Lower distance means more similar.
+      </li>
+    </ul>
+    <p>
+      For most text retrieval workloads, cosine similarity is preferred. Euclidean distance can
+      rank chunks differently, especially when embeddings have varying magnitudes.
+    </p>
+
+    <h2>Grounded Generation Prompt</h2>
+    <p>
+      A key design choice is the grounding prompt — the system instruction that tells the LLM to
+      answer <em>only</em> using the provided context:
+    </p>
+    <pre>
+System: You are a helpful assistant. Answer ONLY using the provided context below.
+If the answer cannot be found in the context, say "I don't know based on the available documents."
+Do not use any knowledge outside of the provided context.
+
+Context:
+[RETRIEVED PASSAGES]
+
+User question: {query}
+    </pre>
+    <p>
+      Strict grounding reduces hallucination but may cause the model to refuse answering when
+      relevant information is slightly paraphrased. Tuning the grounding strictness is a key
+      trade-off.
+    </p>
+
+    <h2>Evaluation Metrics</h2>
+    <ul>
+      <li><strong>Retrieval recall@k</strong>: Fraction of relevant passages appearing in the top-k retrieved results.</li>
+      <li><strong>Faithfulness</strong>: Whether the generated answer is supported by the retrieved context.</li>
+      <li><strong>Answer relevance</strong>: Whether the answer actually addresses the user's question.</li>
+      <li><strong>Context precision</strong>: Fraction of retrieved chunks that are actually relevant.</li>
+    </ul>
+
+    <h2>Advanced Patterns</h2>
+    <ul>
+      <li><strong>HyDE (Hypothetical Document Embeddings)</strong>: Generate a hypothetical answer, embed it, then retrieve using that embedding for better semantic alignment.</li>
+      <li><strong>Re-ranking</strong>: Use a cross-encoder model (e.g., ColBERT, BGE-reranker) to re-score the initial ANN results for higher precision.</li>
+      <li><strong>Query decomposition</strong>: Break complex questions into sub-queries, retrieve for each, then synthesise.</li>
+      <li><strong>Corrective RAG (CRAG)</strong>: Evaluate retrieved document quality and fall back to web search when local retrieval is insufficient.</li>
+      <li><strong>RAG-Fusion</strong>: Generate multiple query variations, retrieve for each, and fuse the ranked lists (Reciprocal Rank Fusion).</li>
+    </ul>
+  </article>
+</body>
+</html>

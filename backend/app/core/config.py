@@ -23,7 +23,8 @@ class Settings(BaseSettings):
     whisper_model: str = "base"
     whisper_device: str = "cpu"
     enable_video_transcription: bool = True
-    data_dirs: str = "data/pdfs,data/video,data/videos"
+    vision_model: str = "llava"
+    data_dirs: str = "data/pdfs,data/video,data/videos,data/images,data/html"
 
     model_config = SettingsConfigDict(env_prefix="RAG_", extra="ignore")
 

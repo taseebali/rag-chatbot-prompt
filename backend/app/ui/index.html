@@ -66,6 +66,9 @@
       .source-item .file { font-weight: 600; color: #93c5fd; }
       .source-item .path { font-size: 0.82rem; color: var(--muted); word-break: break-all; }
       .source-item .snippet { margin-top: 4px; color: #cbd5e1; font-size: 0.85rem; }
+      .ingest-status { margin-top: 8px; font-size: 0.9rem; padding: 8px 10px; border-radius: 6px; }
+      .ingest-status.ok  { background: #0b3b2e; color: #6ee7b7; }
+      .ingest-status.err { background: #3b1e1e; color: #fca5a5; }
     </style>
   </head>
   <body>
@@ -88,6 +91,20 @@
         </div>
         <div id="chat"></div>
       </div>
+
+      <!-- Web scraping panel -->
+      <details class="card" style="cursor:pointer;">
+        <summary style="font-weight:600; font-size:0.95rem;">Index a web page URL</summary>
+        <p class="muted" style="margin:8px 0 10px;">
+          Paste any public URL — the page will be scraped and added to the knowledge base.
+        </p>
+        <div class="row">
+          <input id="urlInput" placeholder="https://example.com/prompt-engineering-guide" type="url" />
+          <input id="urlTitle" placeholder="Page title (optional)" style="max-width:220px;" />
+          <button id="indexUrl">Index URL</button>
+        </div>
+        <div id="ingestStatus"></div>
+      </details>
 
       <div id="compareSection" class="card" style="display: none;">
         <h2 style="margin-top: 0;">Retrieval comparison</h2>
@@ -237,6 +254,44 @@
           compareBtn.disabled = false;
         }
       }
+
+      // Web scraping
+      const urlInput = document.getElementById("urlInput");
+      const urlTitle = document.getElementById("urlTitle");
+      const indexUrlBtn = document.getElementById("indexUrl");
+      const ingestStatus = document.getElementById("ingestStatus");
+
+      async function indexUrl() {
+        const url = urlInput.value.trim();
+        if (!url) return;
+        indexUrlBtn.disabled = true;
+        ingestStatus.textContent = "Scraping…";
+        ingestStatus.className = "ingest-status";
+        try {
+          const params = new URLSearchParams({ url });
+          if (urlTitle.value.trim()) params.set("title", urlTitle.value.trim());
+          const res = await fetch("/ingest/url?" + params.toString(), { method: "POST" });
+          const data = await res.json();
+          if (data.indexed_chunks > 0) {
+            ingestStatus.textContent =
+              `Done — indexed ${data.indexed_chunks} chunk(s) from ${url}`;
+            ingestStatus.className = "ingest-status ok";
+            urlInput.value = "";
+            urlTitle.value = "";
+          } else {
+            const warn = data.warnings?.[0] || "No chunks indexed.";
+            ingestStatus.textContent = `Warning: ${warn}`;
+            ingestStatus.className = "ingest-status err";
+          }
+        } catch {
+          ingestStatus.textContent = "Request failed. Is the API running?";
+          ingestStatus.className = "ingest-status err";
+        } finally {
+          indexUrlBtn.disabled = false;
+        }
+      }
+
+      indexUrlBtn.addEventListener("click", indexUrl);
 
       sendBtn.addEventListener("click", ask);
       compareBtn.addEventListener("click", compare);

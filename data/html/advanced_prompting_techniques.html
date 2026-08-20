@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Advanced Prompting Techniques — Role Prompting, ReAct, and Structured Output</title>
+</head>
+<body>
+  <article>
+    <h1>Advanced Prompting Techniques</h1>
+    <p>
+      Beyond few-shot and chain-of-thought prompting, a range of advanced techniques have emerged
+      to improve LLM reliability, consistency, and capability across complex tasks.
+    </p>
+
+    <h2>Role Prompting (Persona Prompting)</h2>
+    <p>
+      Role prompting assigns the model a specific persona in the system prompt. This shapes the
+      model's tone, vocabulary, and domain focus. Well-chosen personas can improve quality for
+      specialised tasks.
+    </p>
+    <pre>
+System: You are a senior software engineer with 15 years of experience in Python and
+distributed systems. Provide detailed, technically precise answers with code examples.
+    </pre>
+    <p>
+      Research (Kong et al., 2023) shows that expert personas consistently outperform generic
+      assistant framing on technical benchmarks. However, poorly chosen personas can introduce
+      bias or inconsistency.
+    </p>
+
+    <h2>ReAct (Reason + Act)</h2>
+    <p>
+      ReAct (Yao et al., 2022) interleaves reasoning traces with tool-use actions, allowing the
+      model to plan, act, observe results, and revise its plan dynamically. It enables LLMs to
+      function as autonomous agents capable of searching the web, querying databases, or executing
+      code.
+    </p>
+    <pre>
+Thought: I need to find the current population of Tokyo.
+Action: search("Tokyo population 2024")
+Observation: Tokyo metropolitan area population is approximately 37.4 million.
+Thought: Now I can answer the question.
+Answer: The population of the Tokyo metropolitan area is approximately 37.4 million as of 2024.
+    </pre>
+    <p>
+      ReAct significantly reduces hallucination compared to purely generative answers because the
+      model grounds its response in observed tool outputs.
+    </p>
+
+    <h2>Structured Output Prompting</h2>
+    <p>
+      Asking the model to output structured data (JSON, YAML, XML) makes it easier to parse and
+      validate responses programmatically. Effective strategies include:
+    </p>
+    <ul>
+      <li>Providing an explicit JSON schema in the prompt.</li>
+      <li>Using few-shot examples that show the expected structure.</li>
+      <li>Using grammar-constrained decoding (e.g., Outlines, LMQL) to enforce valid JSON at the token level.</li>
+      <li>Instructing the model to wrap output in a code block: <code>```json ... ```</code></li>
+    </ul>
+    <pre>
+Return your answer as valid JSON matching this schema:
+{
+  "entities": [{"name": string, "type": string, "confidence": float}],
+  "summary": string
+}
+
+Text: "Dr. Smith from Stanford University published a paper on quantum computing in Nature."
+    </pre>
+
+    <h2>Prompt Chaining</h2>
+    <p>
+      Prompt chaining decomposes a complex task into a sequence of simpler prompts where the
+      output of one step becomes the input to the next. This reduces the cognitive complexity of
+      each individual step, improves controllability, and makes it easier to debug failures.
+    </p>
+    <p>
+      Example chain for document QA: (1) Summarise the document → (2) Extract key entities →
+      (3) Generate follow-up questions → (4) Answer each question using the summary.
+    </p>
+
+    <h2>Maieutic Prompting</h2>
+    <p>
+      Maieutic prompting (Jung et al., 2022) recursively asks the model to explain and justify
+      each step of its reasoning, then uses logical consistency among explanations to select the
+      most reliable answer. It works by building a tree of self-explanations and pruning
+      inconsistent branches.
+    </p>
+
+    <h2>Directional Stimulus Prompting</h2>
+    <p>
+      A small, fine-tuned "hint" model generates stimulus tokens (keywords or clues) that are
+      prepended to the main LLM's prompt to steer generation toward a desired answer. This
+      allows indirect control of a large black-box model by training only the lightweight policy
+      model.
+    </p>
+
+    <h2>Automatic Prompt Optimisation</h2>
+    <p>
+      Manual prompt engineering is labour-intensive. Automated approaches include:
+    </p>
+    <ul>
+      <li><strong>DSPy</strong>: Compiles task descriptions into optimised prompts and chain-of-thought demonstrations through gradient-free optimisation.</li>
+      <li><strong>APE (Automatic Prompt Engineer)</strong>: Uses LLMs to generate and score candidate instruction prompts.</li>
+      <li><strong>PromptBreeder</strong>: An evolutionary algorithm that mutates and selects prompts over many generations.</li>
+      <li><strong>TextGrad</strong>: Applies automatic differentiation-like feedback to iteratively refine prompts using natural language "gradients".</li>
+    </ul>
+
+    <h2>Prompt Compression</h2>
+    <p>
+      Long contexts are expensive and slow. Prompt compression techniques remove redundant tokens
+      while preserving semantic content:
+    </p>
+    <ul>
+      <li><strong>LLMLingua</strong>: Uses a small language model to score and drop low-salience tokens from the prompt.</li>
+      <li><strong>Selective context</strong>: Summarise less relevant sections; keep verbatim only the most critical evidence.</li>
+    </ul>
+
+    <h2>Calibration and Uncertainty</h2>
+    <p>
+      Prompting the model to express uncertainty ("How confident are you on a scale of 1–10?",
+      "List any assumptions you are making") can surface hedges and improve trustworthiness.
+      Combining multiple sampled responses and checking agreement (self-consistency) provides a
+      proxy measure of model confidence.
+    </p>
+  </article>
+</body>
+</html>

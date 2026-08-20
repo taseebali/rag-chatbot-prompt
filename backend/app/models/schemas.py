@@ -10,6 +10,8 @@ class SourceType(str, Enum):
     video = "video"
     audio = "audio"
     text = "text"
+    image = "image"
+    web = "web"
 
 
 class KnowledgeDocument(BaseModel):

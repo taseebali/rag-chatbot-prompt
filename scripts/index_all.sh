@@ -15,7 +15,7 @@ source "$ROOT/venv/bin/activate"
 export PYTHONPATH=backend
 
 echo "Indexing PDFs and videos under data/ …"
-python -m app.ingestion.bulk_index
+python -m app.ingestion.pipeline
 
 echo ""
 echo "Done. Start the chat with: ./scripts/start.sh"

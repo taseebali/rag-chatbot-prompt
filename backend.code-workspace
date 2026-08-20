@@ -1,0 +1,23 @@
+{
+	"folders": [
+		{
+			"path": "backend"
+		},
+		{
+			"path": ".pytest_cache"
+		},
+		{
+			"path": ".venv"
+		},
+		{
+			"path": "data"
+		},
+		{
+			"path": "scripts"
+		},
+		{
+			"path": "docs"
+		}
+	],
+	"settings": {}
+}
